@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block title %}Patients{% endblock %}
+
+{% block content %}
+<h1>Liste des patients</h1>
+<ul>
+    {% for patient in patients %}
+        <li>
+            {{ patient.first_name }} {{ patient.last_name }}
+            <a href="{% url 'mes_rdv' patient.pk %}">Mes rendez-vous</a>
+            <a href="{% url 'prendre_rdv' patient.pk %}">Prendre rendez-vous</a>
+        </li>
+    {% empty %}
+        <li>Aucun patient enregistré.</li>
+    {% endfor %}
+</ul>
+{% endblock %}

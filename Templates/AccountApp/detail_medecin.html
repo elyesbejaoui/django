@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}Détail du médecin{% endblock %}
+
+{% block content %}
+<h1>{{ medecin.first_name }} {{ medecin.last_name }}</h1>
+<p>Identifiant : {{ medecin.username }}</p>
+<h2>Spécialités</h2>
+<ul>
+    {% for specialty in medecin.specialties.all %}
+        <li>{{ specialty.name }}</li>
+    {% empty %}
+        <li>Aucune spécialité renseignée.</li>
+    {% endfor %}
+</ul>
+<h2>Rendez-vous et patients</h2>
+<ul>
+    {% for rdv in medecin.appointments.all %}
+        <li>
+            {{ rdv.appointment_date|date:"d/m/Y H:i" }} :
+            {{ rdv.patient.first_name }} {{ rdv.patient.last_name }}
+            ({{ rdv.get_status_display }})
+        </li>
+    {% empty %}
+        <li>Aucun rendez-vous enregistré.</li>
+    {% endfor %}
+</ul>
+{% endblock %}

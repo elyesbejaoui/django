@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block title %}Supprimer un rendez-vous{% endblock %}
+
+{% block content %}
+<h1>Confirmer la suppression</h1>
+<p>Voulez-vous vraiment supprimer le rendez-vous du {{ rdv.appointment_date|date:"d/m/Y H:i" }} ?</p>
+<form method="post">
+    {% csrf_token %}
+    <button type="submit">Confirmer la suppression</button>
+    <a href="{% url 'mes_rdv' rdv.patient_id %}">Annuler</a>
+</form>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}Rendez-vous{% endblock %}
+
+{% block content %}
+<h1>Liste des rendez-vous</h1>
+<nav aria-label="Filtrer par statut">
+    <a href="{% url 'liste_rdv_par_statut' 'en-attente' %}">En attente</a>
+    <a href="{% url 'liste_rdv_par_statut' 'confirme' %}">Confirmés</a>
+    <a href="{% url 'liste_rdv_par_statut' 'annule' %}">Annulés</a>
+</nav>
+<table>
+    <thead>
+        <tr>
+            <th>Date</th>
+            <th>Médecin</th>
+            <th>Patient</th>
+            <th>Durée</th>
+            <th>Statut</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for rdv in rendez_vous %}
+            <tr>
+                <td>{{ rdv.appointment_date|date:"d/m/Y H:i" }}</td>
+                <td>{{ rdv.doctor }}</td>
+                <td>{{ rdv.patient }}</td>
+                <td>{{ rdv.duration_minutes }} min</td>
+                <td>{{ rdv.get_status_display }}</td>
+                <td><a href="{% url 'appointment_detail' rdv.pk %}">Détails</a></td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="6">Aucun rendez-vous.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

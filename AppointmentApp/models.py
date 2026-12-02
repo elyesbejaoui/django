@@ -3,6 +3,8 @@ from django.db import models
 from AccountApp.models import Doctor, Patient
 from django.utils import timezone
 from django.core.exceptions import ValidationError
+from django.core.validators import FileExtensionValidator
+from django.urls import reverse
 
 # Create your models here.
 
@@ -11,13 +13,14 @@ class Appointment(models.Model):
 
     prescription = models.FileField(
         blank=True,
-        upload_to='prescriptions/'
+        upload_to='prescriptions/',
+        validators=[FileExtensionValidator(allowed_extensions=['pdf'])],
     )
 
     class Status(models.TextChoices):
-        PENDING = "PENDING", "en attente"
-        APPROVED = "CONFIRMED", "confirmé"
-        REJECTED = "CANCELLED", "annulé"
+        PENDING = "PENDING", "En attente"
+        CONFIRMED = "CONFIRMED", "Confirmé"
+        CANCELLED = "CANCELLED", "Annulé"
 
     status = models.CharField(
         max_length=10,
@@ -43,26 +46,47 @@ class Appointment(models.Model):
         on_delete=models.CASCADE,
         related_name='appointments'
     )
+
     def clean(self):
-        modified_date = self._state.adding or (
-            Appointment.objects.filter(
-                pk=self.pk,
-                appointment_date=self.appointment_date
-            ).exists()
-        )
-        if modified_date and self.appointment_date < timezone.now():
-            raise ValidationError(
-                "La date du rendez-vous ne peut pas être dans le passé."
-            )
+        super().clean()
+        if self._state.adding:
+            date_changed = True
+        else:
+            original_date = type(self).objects.filter(pk=self.pk).values_list(
+                'appointment_date',
+                flat=True,
+            ).first()
+            date_changed = original_date != self.appointment_date
+
+        if (
+            date_changed
+            and self.appointment_date is not None
+            and self.appointment_date <= timezone.now()
+        ):
+            raise ValidationError({
+                'appointment_date': (
+                    "La date du rendez-vous doit être postérieure à maintenant."
+                )
+            })
+
     class Meta:
-        constraints=[
+        ordering = ('appointment_date',)
+        constraints = [
             models.UniqueConstraint(
-                fields=["doctor","appointment_date"],
-                name="unicite_patient-doctor-date",
-                violation_error_message="ce docteur possede un rdv"
+                fields=['doctor', 'appointment_date'],
+                name='unicite_patient-doctor-date',
+                violation_error_message=(
+                    "Ce médecin a déjà un rendez-vous à cette date."
+                ),
             )
         ]
-    def __str__(self):
-        return f"le rdv est pour la raison {self.reason}"
 
+    def __str__(self):
+        return (
+            f"{self.patient} - {self.doctor} "
+            f"({self.appointment_date:%d/%m/%Y %H:%M})"
+        )
+
+    def get_absolute_url(self):
+        return reverse('appointment_detail', kwargs={'pk': self.pk})
 
