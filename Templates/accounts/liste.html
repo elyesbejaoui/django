@@ -4,11 +4,27 @@
 
 {% block content %}
 <h1>Liste des spécialités</h1>
-<ul>
-    {% for specialite in specialites %}
-        <li>{{ specialite.name }}</li>
-    {% empty %}
-        <li>Aucune spécialité enregistrée.</li>
-    {% endfor %}
-</ul>
+<a href="{% url 'creer_specialite' %}">Ajouter une spécialité</a>
+<div class="table-responsive">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th scope="col">Spécialité</th>
+                <th scope="col">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for specialite in specialites %}
+                <tr>
+                    <td>{{ specialite.name }}</td>
+                    <td>
+                        <a href="{% url 'detail_specialite' specialite.pk %}">Détails</a>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="2">Aucune spécialité enregistrée.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
 {% endblock %}

@@ -4,22 +4,36 @@
 
 {% block content %}
 <h1>Liste des médecins</h1>
-<ul>
-    {% for medecin in medecins %}
-        <li>
-            <a href="{% url 'detail_medecin' medecin.pk %}">
-                {{ medecin.first_name }} {{ medecin.last_name }} ({{ medecin.username }})
-            </a>
-            <ul>
-                {% for specialty in medecin.specialties.all %}
-                    <li>{{ specialty.name }}</li>
-                {% empty %}
-                    <li>Aucune spécialité renseignée.</li>
-                {% endfor %}
-            </ul>
-        </li>
-    {% empty %}
-        <li>Aucun médecin enregistré.</li>
-    {% endfor %}
-</ul>
+<div class="table-responsive">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th scope="col">Médecin</th>
+                <th scope="col">Identifiant</th>
+                <th scope="col">Spécialités</th>
+                <th scope="col">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for medecin in medecins %}
+                <tr>
+                    <td>{{ medecin.first_name }} {{ medecin.last_name }}</td>
+                    <td>{{ medecin.username }}</td>
+                    <td>
+                        {% for specialty in medecin.specialties.all %}
+                            {{ specialty.name }}{% if not forloop.last %}, {% endif %}
+                        {% empty %}
+                            Aucune spécialité renseignée.
+                        {% endfor %}
+                    </td>
+                    <td>
+                        <a href="{% url 'detail_medecin' medecin.pk %}">Détails</a>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="4">Aucun médecin enregistré.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
 {% endblock %}

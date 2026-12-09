@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}Formulaire de rendez-vous{% endblock %}
+
+{% block content %}
+<h1>
+    {% if rdv %}
+        Formulaire de modification du rendez-vous #{{ rdv.id }}
+    {% else %}
+        Formulaire de prise de rendez-vous
+    {% endif %}
+</h1>
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Enregistrer</button>
+</form>
+{% if rdv %}
+    <a href="{% url 'mes_rdv' rdv.patient_id %}">Annuler</a>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}{{ specialite.name }}{% endblock %}
+
+{% block content %}
+<h1>{{ specialite.name }}</h1>
+<h2>Médecins associés</h2>
+<ul>
+    {% for medecin in specialite.doctors.all %}
+        <li>
+            <a href="{% url 'detail_medecin' medecin.pk %}">
+                {{ medecin.first_name }} {{ medecin.last_name }}
+            </a>
+        </li>
+    {% empty %}
+        <li>Aucun médecin n'est associé à cette spécialité.</li>
+    {% endfor %}
+</ul>
+<a href="{% url 'listeSpecialites' %}">Retour aux spécialités</a>
+{% endblock %}

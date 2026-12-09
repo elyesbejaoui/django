@@ -3,11 +3,14 @@
 {% block title %}Supprimer un rendez-vous{% endblock %}
 
 {% block content %}
-<h1>Confirmer la suppression</h1>
-<p>Voulez-vous vraiment supprimer le rendez-vous du {{ rdv.appointment_date|date:"d/m/Y H:i" }} ?</p>
+<h1>Êtes-vous sûr de vouloir supprimer le rendez-vous #{{ rdv.pk }} ?</h1>
+<p>
+    Rendez-vous du {{ rdv.appointment_date|date:"d/m/Y H:i" }}
+    avec {{ rdv.doctor }}.
+</p>
 <form method="post">
     {% csrf_token %}
-    <button type="submit">Confirmer la suppression</button>
+    <button type="submit">Oui, supprimer</button>
     <a href="{% url 'mes_rdv' rdv.patient_id %}">Annuler</a>
 </form>
 {% endblock %}

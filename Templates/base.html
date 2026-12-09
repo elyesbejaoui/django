@@ -4,14 +4,102 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Cabinet médical{% endblock %}</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 1.5rem;
+            color: #1f2937;
+            font-family: Arial, sans-serif;
+        }
+
+        nav {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        nav form {
+            margin: 0;
+        }
+
+        .table-responsive {
+            overflow-x: auto;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        .data-table th,
+        .data-table td {
+            padding: 0.85rem 1rem;
+            border-bottom: 1px solid #d1d5db;
+            vertical-align: middle;
+        }
+
+        .data-table thead {
+            background: #f3f4f6;
+        }
+
+        .data-table tbody tr:nth-child(even) {
+            background: #f9fafb;
+        }
+
+        .table-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .table-actions form {
+            margin: 0;
+        }
+
+        .button-link {
+            display: inline-block;
+            padding: 0.45rem 0.75rem;
+            border-radius: 4px;
+            background: #b91c1c;
+            color: #fff;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .button-link:hover,
+        .button-link:focus-visible {
+            background: #991b1b;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 1rem;
+            }
+
+            .data-table th,
+            .data-table td {
+                padding: 0.65rem;
+            }
+        }
+    </style>
 </head>
 <body>
-    <nav aria-label="Navigation principale">
-        <a href="{% url 'list_medecins' %}">Médecins</a>
-        <a href="{% url 'liste_patients' %}">Patients</a>
-        <a href="{% url 'liste_rdv' %}">Rendez-vous</a>
-        <a href="{% url 'listeSpecialites' %}">Spécialités</a>
-    </nav>
+    {% if user.is_authenticated %}
+        <nav aria-label="Navigation principale">
+            <a href="{% url 'list_medecins' %}">Médecins</a>
+            <a href="{% url 'liste_patients' %}">Patients</a>
+            <a href="{% url 'liste_rdv' %}">Rendez-vous</a>
+            <a href="{% url 'listeSpecialites' %}">Spécialités</a>
+            <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit">Déconnexion</button>
+            </form>
+        </nav>
+    {% endif %}
     <main>
         {% block content %}{% endblock %}
     </main>

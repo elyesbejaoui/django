@@ -1,3 +1,5 @@
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
@@ -7,23 +9,25 @@ from django.views.generic import CreateView, DeleteView, DetailView, ListView, U
 
 from AccountApp.models import Patient
 
+from .forms import AppointmentForm
 from .models import Appointment
 
 
-class AppointmentListView(ListView):
+class AppointmentListView(LoginRequiredMixin, ListView):
     model = Appointment
     template_name = 'AppointmentApp/list_rdv.html'
     context_object_name = 'rendez_vous'
     queryset = Appointment.objects.select_related('doctor', 'patient')
 
 
-class AppointmentDetailView(DetailView):
+class AppointmentDetailView(LoginRequiredMixin, DetailView):
     model = Appointment
     template_name = 'AppointmentApp/detail_rdv.html'
     context_object_name = 'rdv'
     queryset = Appointment.objects.select_related('doctor', 'patient')
 
 
+@login_required
 def liste_rdv_par_statut(request, status):
     status_map = {
         'en-attente': Appointment.Status.PENDING,
@@ -45,16 +49,16 @@ def liste_rdv_par_statut(request, status):
     )
 
 
-class MesRdv(ListView):
+class MesRdv(LoginRequiredMixin, ListView):
     model = Appointment
-    template_name = 'AppointmentApp/mes_rdv.html'
+    template_name = 'accounts/RendezVousByPatient.html'
     context_object_name = 'rendez_vous'
 
     def get_queryset(self):
         self.patient = get_object_or_404(Patient, pk=self.kwargs['patient_id'])
         return Appointment.objects.filter(
             patient=self.patient
-        ).select_related('doctor').order_by('appointment_date')
+        ).select_related('doctor').order_by('-appointment_date')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -62,7 +66,7 @@ class MesRdv(ListView):
         return context
 
 
-class DetailRdv(DetailView):
+class DetailRdv(LoginRequiredMixin, DetailView):
     model = Appointment
     template_name = 'AppointmentApp/detail_rdv.html'
     context_object_name = 'rdv'
@@ -74,10 +78,10 @@ class DetailRdv(DetailView):
         ).select_related('doctor', 'patient')
 
 
-class UpdateRdv(UpdateView):
+class UpdateRdv(LoginRequiredMixin, UpdateView):
     model = Appointment
-    fields = ('appointment_date', 'reason')
-    template_name = 'AppointmentApp/rdv_form.html'
+    form_class = AppointmentForm
+    template_name = 'accounts/rdv_patient_form.html'
     context_object_name = 'rdv'
     pk_url_kwarg = 'rdv_id'
 
@@ -91,9 +95,9 @@ class UpdateRdv(UpdateView):
         return reverse('mes_rdv', kwargs={'patient_id': self.kwargs['patient_id']})
 
 
-class DeleteRdv(DeleteView):
+class DeleteRdv(LoginRequiredMixin, DeleteView):
     model = Appointment
-    template_name = 'AppointmentApp/rdv_confirm_delete.html'
+    template_name = 'accounts/confirm_rdv.html'
     context_object_name = 'rdv'
     pk_url_kwarg = 'rdv_id'
     success_url = reverse_lazy('liste_patients')
@@ -103,11 +107,14 @@ class DeleteRdv(DeleteView):
             patient_id=self.kwargs['patient_id']
         )
 
+    def get_success_url(self):
+        return reverse('mes_rdv', kwargs={'patient_id': self.object.patient_id})
 
-class PrendreRdv(CreateView):
+
+class PrendreRdv(LoginRequiredMixin, CreateView):
     model = Appointment
     fields = ('doctor', 'appointment_date', 'reason')
-    template_name = 'AppointmentApp/rdv_form.html'
+    template_name = 'accounts/rdv_patient_form.html'
 
     def form_valid(self, form):
         form.instance.patient = get_object_or_404(
@@ -121,6 +128,7 @@ class PrendreRdv(CreateView):
         return reverse('mes_rdv', kwargs={'patient_id': self.kwargs['patient_id']})
 
 
+@login_required
 @require_POST
 def annuler_rdv(request, patient_id, rdv_id):
     get_object_or_404(Patient, pk=patient_id)

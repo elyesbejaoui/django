@@ -69,6 +69,11 @@ class AppointmentModelTests(TestCase):
 
 class AppointmentWorkflowTests(TestCase):
     def setUp(self):
+        user = get_user_model().objects.create_user(
+            username='appointment-test-user',
+            password='test-password',
+        )
+        self.client.force_login(user)
         self.doctor = Doctor.objects.create(
             username='doctor',
             first_name='Ada',
@@ -83,6 +88,17 @@ class AppointmentWorkflowTests(TestCase):
             national_id='12345678',
             phone='87654321',
             birth_date=date(1990, 1, 1),
+        )
+
+    def test_appointment_pages_redirect_anonymous_users_to_login(self):
+        self.client.logout()
+        protected_url = reverse('liste_rdv')
+
+        response = self.client.get(protected_url)
+
+        self.assertRedirects(
+            response,
+            f'{reverse("login")}?next={protected_url}',
         )
 
     def create_appointment(self, status=Appointment.Status.PENDING):
@@ -119,6 +135,52 @@ class AppointmentWorkflowTests(TestCase):
         )
         self.assertEqual(appointment.patient, self.patient)
         self.assertEqual(appointment.status, Appointment.Status.PENDING)
+
+    def test_patient_appointments_table_shows_case_study_fields(self):
+        appointment = self.create_appointment()
+        response = self.client.get(
+            reverse('mes_rdv', kwargs={'patient_id': self.patient.pk})
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, str(appointment.pk))
+        self.assertContains(response, 'Consultation')
+        self.assertContains(response, '30 min')
+        self.assertContains(response, 'En attente')
+        self.assertContains(
+            response,
+            reverse(
+                'update_rdv',
+                kwargs={
+                    'patient_id': self.patient.pk,
+                    'rdv_id': appointment.pk,
+                },
+            ),
+        )
+        self.assertContains(
+            response,
+            reverse(
+                'delete_rdv',
+                kwargs={
+                    'patient_id': self.patient.pk,
+                    'rdv_id': appointment.pk,
+                },
+            ),
+        )
+
+    def test_appointment_list_shows_delete_action(self):
+        appointment = self.create_appointment()
+        response = self.client.get(reverse('liste_rdv'))
+        delete_url = reverse(
+            'delete_rdv',
+            kwargs={
+                'patient_id': self.patient.pk,
+                'rdv_id': appointment.pk,
+            },
+        )
+
+        self.assertContains(response, f'href="{delete_url}"')
+        self.assertContains(response, '>Supprimer</a>')
 
     def test_cancel_changes_status_and_rejects_non_post_requests(self):
         appointment = self.create_appointment()
@@ -197,7 +259,7 @@ class AppointmentWorkflowTests(TestCase):
 
         self.assertEqual(response.status_code, 404)
 
-    def test_delete_redirects_to_patient_list(self):
+    def test_delete_redirects_to_patient_appointments(self):
         appointment = self.create_appointment()
         url = reverse(
             'delete_rdv',
@@ -207,7 +269,10 @@ class AppointmentWorkflowTests(TestCase):
         self.assertEqual(self.client.get(url).status_code, 200)
         response = self.client.post(url)
 
-        self.assertRedirects(response, reverse('liste_patients'))
+        self.assertRedirects(
+            response,
+            reverse('mes_rdv', kwargs={'patient_id': self.patient.pk}),
+        )
         self.assertFalse(Appointment.objects.filter(pk=appointment.pk).exists())
 
     def test_status_route_lists_only_matching_appointments(self):
